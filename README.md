@@ -23,7 +23,11 @@ npx serve dist                  # or any static file server
 | `data/faq.json` | FAQ questions and answers. Used for both the visible FAQ and the structured data, so they can't drift apart. |
 | `data/releases.json`, `data/prereleases.json`, `data/stats.json`, `data/downloads.csv` | Written by the data Action. Don't edit by hand. |
 
-Pages: `/`, `/releases/`, `/beta/` (unlisted, not indexed), `/stats/` (unlisted), `/404.html`, plus `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/stats.json`.
+Pages: `/`, `/releases/`, three guide pages (`/basic-paye-tools-not-opening-on-mac/`, `/rti-runserver-46729/`, `/rti-software-for-mac/`), `/beta/` (unlisted, not indexed), `/stats/` (unlisted), `/404.html`, plus `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/stats.json`.
+
+## Guide pages
+
+Each guide answers one thing people search for, and says plainly when PayrollRTI is not the fix. They live in the "guides" section of `scripts/build.mjs`; `GUIDE_LINKS` at the top of that file puts them on the home page, in the footer, in `llms.txt` and in the sitemap. To add one, add a `guide({...})` call, a `write(...)` line and a `GUIDE_LINKS` entry.
 
 ## The beta page
 

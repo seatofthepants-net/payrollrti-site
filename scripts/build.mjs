@@ -21,6 +21,13 @@ const SOTP = "https://seatofthepants.net";
 const APPLE_THREAD = "https://discussions.apple.com/thread/256362758";
 const ANGUS_POST = "https://angusforrest.com/posts/reverse-engineering-hmrc-basic-paye-tools";
 
+// Guide pages, linked from the home page, the footer and llms.txt. The pages themselves are under "guides" below.
+const GUIDE_LINKS = [
+  ["/basic-paye-tools-not-opening-on-mac/", "Basic PAYE Tools not opening on a Mac"],
+  ["/rti-runserver-46729/", "HMRC’s Terminal commands explained"],
+  ["/rti-software-for-mac/", "Free RTI payroll software for a Mac"],
+];
+
 const readJSON = (f) => JSON.parse(readFileSync(join(DATA, f), "utf8"));
 const releases = readJSON("releases.json");
 const prereleases = readJSON("prereleases.json");
@@ -43,6 +50,7 @@ function lastCommitDay(paths) {
   }
 }
 const latestDay = (latest?.published_at || new Date().toISOString()).slice(0, 10);
+const guidesChanged = lastCommitDay(["scripts/build.mjs", "src"]);
 const homeChanged = [lastCommitDay(["scripts/build.mjs", "data/faq.json", "src"]), latestDay].sort().at(-1);
 
 // ---------- helpers ----------
@@ -166,6 +174,7 @@ const footer = `<footer class="site-footer">
 <ul>
 <li><a href="${REPO}">Source code on GitHub</a></li>
 <li><a href="/releases/">Release notes</a></li>
+${GUIDE_LINKS.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("\n")}
 <li><a href="${REPO}/issues">Report a problem</a></li>
 <li><a href="${HMRC_BPT}">Get Basic PAYE Tools from GOV.UK</a></li>
 </ul>
@@ -407,6 +416,10 @@ const home = head({
 <div class="faq">
 ${renderFaq(faq)}
 </div>
+<h3 class="guides-title">Guides</h3>
+<ul class="guides-list">
+${GUIDE_LINKS.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("\n")}
+</ul>
 </div>
 </section>
 
@@ -536,6 +549,184 @@ const notFound = head({ title: "Page not found | PayrollRTI", description: "This
 </main>
 ` + footer;
 
+// ---------- guides ----------
+// One page for each thing people type into a search engine when Basic PAYE Tools lets them down.
+// Each says plainly when PayrollRTI is not the answer. GUIDE_LINKS (top of this file) lists them for the home page, footer and llms.txt.
+const HMRC_SOFTWARE = "https://www.gov.uk/payroll-software";
+const CMD_CD = 'cd "/Applications/Basic PAYE (Pay As You Earn) Tools.app/Contents/Helpers/rti.app/Contents/MacOS"';
+const CMD_RUN = "./rti runserver 46729";
+const CMD_URL = "http://127.0.0.1:46729/";
+const guideDownload = `<p><a class="btn btn-gold btn-sm" href="${esc(downloadUrl)}">${ICON_DOWNLOAD}Download PayrollRTI for Mac</a></p>
+<p class="guide-small">Free and open source${version ? `, version ${esc(version)}` : ""}. Needs macOS 15 Sequoia or later. <a href="/#install">How to install it</a></p>`;
+const guideNotice = `<div class="callout"><p><strong>PayrollRTI is a free community tool.</strong> It is not made, endorsed or supported by HMRC. Basic PAYE Tools itself is HMRC’s software. For questions about your payroll, contact HMRC.</p></div>`;
+
+function guide({ path, crumb, title, description, h1, intro, body, faqs }) {
+  const others = GUIDE_LINKS.filter(([href]) => href !== path);
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "PayrollRTI", item: `${SITE}/` },
+        { "@type": "ListItem", position: 2, name: crumb, item: `${SITE}${path}` },
+      ] },
+      faqJsonld(faqs),
+    ],
+  };
+  return head({ title, description, path, extra: jsonldScript(ld) }) + header(path) + `<main id="main" class="page guide">
+<div class="wrap narrow">
+<p><a href="/">Back to PayrollRTI</a></p>
+<h1>${h1}</h1>
+<p class="intro">${intro}</p>
+${body}
+<h2 id="questions">Common questions</h2>
+<div class="faq">
+${renderFaq(faqs)}
+</div>
+<h2 id="more">More help</h2>
+<ul>
+${others.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join("\n")}
+<li><a href="/#faq">All the common questions about PayrollRTI</a></li>
+</ul>
+${guideNotice}
+</div>
+</main>
+` + footer;
+}
+
+const guideNotOpening = guide({
+  path: "/basic-paye-tools-not-opening-on-mac/",
+  crumb: "Basic PAYE Tools not opening on Mac",
+  title: "Basic PAYE Tools not opening on Mac? Why, and how to fix it | PayrollRTI",
+  description: "Basic PAYE Tools won’t open, hangs on “Starting application” or stopped working after a macOS update? What causes it on Sequoia, Tahoe and Golden Gate, HMRC’s workaround, and the free app that fixes it.",
+  h1: "Basic PAYE Tools not opening on your Mac",
+  intro: "If HMRC’s Basic PAYE Tools stopped opening after a macOS update, the cause is nearly always the same one, and your payroll data is still there. This page explains what is going on and the two ways to get back in.",
+  body: `<h2 id="symptoms">What you see</h2>
+<ul>
+<li>You open Basic PAYE Tools and nothing happens.</li>
+<li>The window sits on “Starting application” and never moves on.</li>
+<li>It worked until you updated your Mac to macOS 15 Sequoia, 26 Tahoe or 27 Golden Gate.</li>
+</ul>
+<h2 id="why">Why it happens</h2>
+<p>Basic PAYE Tools is two things: the window you see, and a service that runs in the background and does the work. Since macOS Sequoia that background service no longer starts by itself, so the window waits for it forever.</p>
+<p>HMRC acknowledge the problem on macOS 15 Sequoia, 26 Tahoe and 27 Golden Gate on <a href="${HMRC_HELP}">their help page</a>. Nothing is wrong with your Mac, and you have not done anything wrong.</p>
+<p><strong>Don’t delete anything.</strong> Your payroll data is kept in the <code>HMRC</code> folder in your home folder, not inside the app, and it opens as before once Basic PAYE Tools is running.</p>
+<h2 id="fix">Fix 1: open it with PayrollRTI</h2>
+<p>PayrollRTI is a free Mac app that starts the background service for you, opens Basic PAYE Tools in its own window, and stops the service cleanly when you quit. You install it once, then double-click it whenever you run payroll.</p>
+<ol>
+<li>Quit Basic PAYE Tools if it is stuck.</li>
+<li>Download PayrollRTI and drag it to Applications.</li>
+<li>Open PayrollRTI. Basic PAYE Tools appears, with your payroll data as you left it.</li>
+</ol>
+${guideDownload}
+<h2 id="workaround">Fix 2: HMRC’s Terminal workaround</h2>
+<p>HMRC’s own answer is to start the background service by hand. You open the Terminal app, type two commands, keep the Terminal window open while you do payroll in your web browser, and press Ctrl+C when you finish. You repeat this every time.</p>
+<p><a href="/rti-runserver-46729/">The Terminal commands, step by step, and what they do</a></p>
+<h2 id="other">When it is a different problem</h2>
+<p>PayrollRTI fixes the problem above. It does not fix these.</p>
+<ul>
+<li><strong>An older macOS.</strong> On macOS 14 Sonoma and earlier, Basic PAYE Tools should open normally, and PayrollRTI needs macOS 15 or later. If a new Basic PAYE Tools won’t run on an older Mac, check which versions of macOS HMRC support on the <a href="${HMRC_BPT}">Basic PAYE Tools page on GOV.UK</a>.</li>
+<li><strong>A fault in HMRC’s own release.</strong> In April 2025 many people saw “The application encountered an error in the startup process” straight after the new tax year’s update. That was a fault in HMRC’s release, and no other app can repair one of those. If Basic PAYE Tools breaks right after an HMRC update, look at <a href="${HMRC_HELP}">HMRC’s list of current issues</a> and download the newest version from GOV.UK.</li>
+<li><strong>Security software.</strong> HMRC say some security products flag Basic PAYE Tools’ files. If yours does, allow them, following HMRC’s help page.</li>
+<li><strong>Windows.</strong> PayrollRTI is for Macs only. On Windows, contact HMRC’s online services helpdesk.</li>
+</ul>`,
+  faqs: [
+    { q: "Why did Basic PAYE Tools stop opening after I updated macOS?", a: "Since macOS Sequoia, the part of Basic PAYE Tools that runs in the background no longer starts by itself, so the app hangs on “Starting application” or never appears. HMRC acknowledge this on macOS 15 Sequoia, 26 Tahoe and 27 Golden Gate.", open: true },
+    { q: "Have I lost my payroll data?", a: "The problem is with starting the app, not with your data. Your payroll records stay in the HMRC folder on your Mac and open as before once Basic PAYE Tools is running. Make a backup in Basic PAYE Tools as soon as you are back in, and keep a copy off your Mac." },
+    { q: "Has HMRC fixed Basic PAYE Tools for Mac?", a: `In November 2026, <a href="${HMRC_HELP}">HMRC’s help page</a> still gives the Terminal workaround for macOS 15 Sequoia, 26 Tahoe and 27 Golden Gate. Check that page for the latest.` },
+    { q: "Do I need to reinstall Basic PAYE Tools to use PayrollRTI?", a: "No. PayrollRTI can open the Basic PAYE Tools you already have in Applications. On an Apple silicon Mac it can instead download HMRC’s Linux version from GOV.UK and run that, with no Rosetta. Both use the same payroll data." },
+  ],
+});
+
+const guideRunserver = guide({
+  path: "/rti-runserver-46729/",
+  crumb: "./rti runserver 46729",
+  title: "./rti runserver 46729: the Basic PAYE Tools Terminal command explained | PayrollRTI",
+  description: "What HMRC’s ./rti runserver 46729 command does, the full steps for running Basic PAYE Tools from Terminal on a Mac, what the common errors mean, and how to skip Terminal altogether.",
+  h1: "What <code>./rti runserver 46729</code> does, and how to avoid typing it",
+  intro: "This is the command in HMRC’s workaround for Basic PAYE Tools not opening on macOS 15 Sequoia, 26 Tahoe and 27 Golden Gate. Here are the full steps, what each line does, and what to check when it doesn’t work.",
+  body: `<h2 id="steps">HMRC’s workaround in full</h2>
+<p>These are the steps from <a href="${HMRC_HELP}">HMRC’s help page</a>. You do them every time you need Basic PAYE Tools.</p>
+<ol>
+<li>Close Basic PAYE Tools completely.</li>
+<li>Open the Terminal app. In Finder, choose Go, then Utilities, then Terminal.</li>
+<li>Type or paste this line, then press Return:
+<pre><code>${esc(CMD_CD)}</code></pre></li>
+<li>Type or paste this line, then press Return:
+<pre><code>${esc(CMD_RUN)}</code></pre></li>
+<li>Leave Terminal open. Open your web browser and go to <code>${CMD_URL}</code></li>
+<li>Do your payroll in the browser. Don’t open the normal Basic PAYE Tools app while this is running.</li>
+<li>When you finish, go back to Terminal, hold Ctrl and press C, then close the window.</li>
+</ol>
+<h2 id="means">What each line does</h2>
+<ul>
+<li><strong>The <code>cd</code> line</strong> moves Terminal into the folder inside the Basic PAYE Tools app where its background program, called <code>rti</code>, is kept. The quotation marks matter, because the app’s name has spaces and brackets in it.</li>
+<li><strong><code>${esc(CMD_RUN)}</code></strong> starts that program. It is the part of Basic PAYE Tools that does the calculations and talks to HMRC, and since macOS Sequoia it no longer starts by itself. <code>46729</code> is the port it listens on.</li>
+<li><strong><code>${CMD_URL}</code></strong> is not a website. <code>127.0.0.1</code> always means “this computer”, so your browser is showing pages that come from your own Mac. Your payroll still goes to HMRC in the usual way when you send a submission.</li>
+</ul>
+<h2 id="errors">If it doesn’t work</h2>
+<ul>
+<li><strong>“No such file or directory” after the <code>cd</code> line.</strong> Usually a typing slip, missing quotation marks, or Basic PAYE Tools is not in your Applications folder. Copy the whole line, with both quotation marks.</li>
+<li><strong>“command not found: rti”.</strong> The second line must start with a full stop and a slash: <code>./rti</code></li>
+<li><strong>“Bad CPU type in executable”.</strong> HMRC’s Mac app is built for Intel Macs, so an Apple silicon Mac needs Rosetta to run it. This message usually means Rosetta is not installed.</li>
+<li><strong>A message that the port or address is already in use.</strong> Basic PAYE Tools is probably already running, in another Terminal window or as the normal app. Quit it and try again.</li>
+<li><strong>The browser can’t connect.</strong> The program in Terminal is not running. Check the Terminal window is still open and that the second command did not stop with an error.</li>
+</ul>
+<h2 id="skips">What the workaround leaves out</h2>
+<p>When Basic PAYE Tools opens normally, HMRC’s own launcher does some housekeeping around that program. The Terminal workaround goes straight to the program and skips it:</p>
+<ul>
+<li>setting up the payroll database the first time you use Basic PAYE Tools</li>
+<li>updating the database after a new version of Basic PAYE Tools</li>
+<li>the backup Basic PAYE Tools makes when you quit</li>
+</ul>
+<p>So if you use the workaround, make your own backup in Basic PAYE Tools before you press Ctrl+C.</p>
+<h2 id="skip">Skip the Terminal with PayrollRTI</h2>
+<p>PayrollRTI is a free Mac app that does all of this for you. Double-click it and it starts the background program, runs the housekeeping steps, opens Basic PAYE Tools in its own window, and stops everything cleanly when you quit. There are no commands to type and no window to keep open.</p>
+${guideDownload}
+<p>Use one or the other at a time. Don’t run the Terminal workaround while PayrollRTI has Basic PAYE Tools open.</p>`,
+  faqs: [
+    { q: "Do I have to type the commands every time?", a: "Yes. HMRC’s help page says to repeat the steps each time you need Basic PAYE Tools. PayrollRTI replaces them with a double-click.", open: true },
+    { q: "Can I close the Terminal window once Basic PAYE Tools is showing?", a: "No. The Terminal window is running Basic PAYE Tools. Closing it stops Basic PAYE Tools straight away. Keep it open until you have finished, then press Ctrl+C." },
+    { q: "Is it safe to open http://127.0.0.1:46729/ in my browser?", a: "Yes. That address is your own Mac, not a site on the internet. It is the same Basic PAYE Tools, shown in your browser instead of its own window." },
+    { q: "The commands worked last month and not this month. Why?", a: `Check for a typing slip first, then that Basic PAYE Tools is still in your Applications folder and is not already running. If it broke right after an HMRC update, look at <a href="${HMRC_HELP}">HMRC’s list of current issues</a>.` },
+  ],
+});
+
+const guideRtiMac = guide({
+  path: "/rti-software-for-mac/",
+  crumb: "RTI software for Mac",
+  title: "Free RTI payroll software for Mac: HMRC Basic PAYE Tools | PayrollRTI",
+  description: "Need RTI payroll software that runs on a Mac? HMRC’s free Basic PAYE Tools has a Mac version for employers with fewer than 10 employees. How to get it running on macOS Sequoia, Tahoe and Golden Gate.",
+  h1: "Free RTI payroll software for a Mac",
+  intro: "If you pay staff in the UK, you report their pay to HMRC each time you pay them. That is Real Time Information, or RTI, and it needs payroll software. HMRC make a free one that runs on a Mac, with one catch.",
+  body: `<h2 id="bpt">HMRC’s free option: Basic PAYE Tools</h2>
+<p>Basic PAYE Tools is free payroll software from HMRC for employers with fewer than 10 employees. It works out tax and National Insurance for each employee and sends your RTI submissions to HMRC. You download it from <a href="${HMRC_BPT}">GOV.UK</a>, in versions for Windows, Mac and Linux.</p>
+<p>Before you can use it, you must be registered with HMRC as an employer and have a login for PAYE Online.</p>
+<h2 id="catch">The catch on a Mac</h2>
+<ul>
+<li><strong>It doesn’t open by itself.</strong> On macOS 15 Sequoia, 26 Tahoe and 27 Golden Gate, Basic PAYE Tools hangs on “Starting application” or never opens. HMRC’s workaround is to <a href="/rti-runserver-46729/">type commands into the Terminal app</a> every time you run payroll.</li>
+<li><strong>It is built for Intel Macs.</strong> On an Apple silicon Mac (M1 or later) it runs through Rosetta. Apple say macOS 27 Golden Gate is the last version with full Rosetta.</li>
+</ul>
+<h2 id="payrollrti">Getting it working: PayrollRTI</h2>
+<p>PayrollRTI is a free, open-source Mac app that runs HMRC’s Basic PAYE Tools for you. It is not payroll software itself. The screens, the calculations and the submissions to HMRC are all HMRC’s.</p>
+<ul>
+<li>Basic PAYE Tools opens with a double-click, in its own Mac window. No Terminal.</li>
+<li>On Apple silicon, PayrollRTI can download HMRC’s Linux version from GOV.UK and run it without Rosetta, so there is no HMRC installer to run and it is ready for macOS 28.</li>
+<li>On an Intel Mac it runs the Basic PAYE Tools Mac app you install from GOV.UK.</li>
+<li>Everything stays on your Mac. PayrollRTI sends no data anywhere, and has no account and no tracking.</li>
+</ul>
+${guideDownload}
+<h2 id="macs">Which Macs it works on</h2>
+<p>PayrollRTI needs macOS 15 Sequoia or later, on Apple silicon or Intel. On macOS 14 Sonoma and earlier, Basic PAYE Tools should open normally without it. <a href="/#macos">Basic PAYE Tools on each version of macOS</a></p>
+<h2 id="not-right">If Basic PAYE Tools is not right for you</h2>
+<p>Basic PAYE Tools is for small employers. HMRC say it is not designed for agents or bookkeepers, and it is for fewer than 10 employees. If that rules you out, HMRC keep a list of <a href="${HMRC_SOFTWARE}">recognised payroll software</a> on GOV.UK. Some of those run in a web browser, so they work on any Mac. HMRC don’t recommend one product over another, and neither do we.</p>`,
+  faqs: [
+    { q: "Is there free RTI payroll software for Mac?", a: "Yes. HMRC’s Basic PAYE Tools is free, has a Mac version, and is for employers with fewer than 10 employees. On macOS 15 Sequoia and later it needs HMRC’s Terminal workaround or the free PayrollRTI app to open.", open: true },
+    { q: "Does Basic PAYE Tools run on Apple silicon Macs (M1, M2, M3 and later)?", a: "Yes. HMRC’s Mac app runs through Rosetta, which Apple are phasing out after macOS 27 Golden Gate. PayrollRTI can also run HMRC’s Linux version of Basic PAYE Tools on Apple silicon with no Rosetta at all." },
+    { q: "Is PayrollRTI payroll software?", a: "No. PayrollRTI opens and runs HMRC’s Basic PAYE Tools on your Mac. All the payroll work is done by Basic PAYE Tools, which is HMRC’s software. PayrollRTI is not made or endorsed by HMRC." },
+    { q: "How many employees can Basic PAYE Tools handle?", a: "HMRC say Basic PAYE Tools is for employers with fewer than 10 employees. For more than that, choose from HMRC’s list of recognised payroll software on GOV.UK." },
+  ],
+});
+
 // ---------- text files ----------
 // llms.txt: the facts an AI assistant needs, in plain Markdown. llms-full.txt adds every FAQ answer,
 // built from the same data as the pages so the two can't drift apart.
@@ -587,6 +778,7 @@ ${llmsBeta}
 - [HMRC's help page on the issue](${HMRC_HELP})
 - [Get Basic PAYE Tools from GOV.UK](${HMRC_BPT})
 - [Release notes](${SITE}/releases/)
+${GUIDE_LINKS.map(([href, label]) => `- [${label}](${SITE}${href})`).join("\n")}
 - [Apple Support Communities thread on Basic PAYE Tools not opening](${APPLE_THREAD})
 - [Angus Forrest: Run Basic PAYE Tools on MacOS, the analysis the Linux version builds on](${ANGUS_POST})
 - [Full text, with every common question answered](${SITE}/llms-full.txt)
@@ -602,6 +794,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${SITE}/</loc><lastmod>${homeChanged}</lastmod></url>
 <url><loc>${SITE}/releases/</loc><lastmod>${latestDay}</lastmod></url>
+${GUIDE_LINKS.map(([href]) => `<url><loc>${SITE}${href}</loc><lastmod>${guidesChanged}</lastmod></url>`).join("\n")}
 </urlset>
 `;
 
@@ -610,6 +803,9 @@ const write = (p, s) => { mkdirSync(dirname(join(DIST, p)), { recursive: true })
 write("index.html", home);
 write("releases/index.html", releasesPage);
 write("beta/index.html", betaPage);
+write("basic-paye-tools-not-opening-on-mac/index.html", guideNotOpening);
+write("rti-runserver-46729/index.html", guideRunserver);
+write("rti-software-for-mac/index.html", guideRtiMac);
 write("stats/index.html", statsPage);
 write("404.html", notFound);
 write("llms.txt", llms);
