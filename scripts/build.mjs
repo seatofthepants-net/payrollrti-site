@@ -18,7 +18,12 @@ const LATEST_FALLBACK = `${REPO}/releases/latest`;
 const HMRC_HELP = "https://www.gov.uk/government/publications/basic-paye-tools-service-availability-and-issues/basic-paye-service-availability-and-issues";
 const HMRC_BPT = "https://www.gov.uk/basic-paye-tools";
 const SOTP = "https://seatofthepants.net";
-const APPLE_THREAD = "https://discussions.apple.com/thread/256362758";
+// Apple closed the Support Community on 20 November 2026 and redirects every thread to
+// support.apple.com. These are the Internet Archive's copies from 14 November 2026; each
+// page of the thread is its own snapshot, and the replies keep their anchors.
+const APPLE_THREAD = "https://web.archive.org/web/20261114024433/https://discussions.apple.com/thread/256362758";
+const APPLE_REPLY_USER = "https://web.archive.org/web/20261114024447/https://discussions.apple.com/thread/256362758?page=2#262184279022";
+const APPLE_REPLY_STARTER = "https://web.archive.org/web/20261114024438/https://discussions.apple.com/thread/256362758?page=3#262184218022";
 const ANGUS_POST = "https://angusforrest.com/posts/reverse-engineering-hmrc-basic-paye-tools";
 
 // Guide pages, linked from the home page, the footer and llms.txt. The pages themselves are under "guides" below.
@@ -290,15 +295,15 @@ const home = head({
 <section class="section section-alt" id="said" aria-labelledby="said-title">
 <div class="wrap">
 <h2 class="h2" id="said-title">From people running payroll on a Mac</h2>
-<p class="sub">About PayrollRTI 0.1, from the <a href="${APPLE_THREAD}">Apple Support Communities thread</a> on Basic PAYE Tools not opening.</p>
+<p class="sub">About PayrollRTI 0.1, from an <a href="${APPLE_THREAD}">Apple Support Community thread</a> on Basic PAYE Tools not opening. Apple closed the forum in November 2026; the links go to the Internet Archive’s copy.</p>
 <div class="quotes">
 <figure class="quote">
-<blockquote cite="${APPLE_THREAD}?answerId=262184279022#262184279022"><p>“The software is amazing, thank you for providing it. The HMRC suggestion worked but was a bit clunky. The PAYE Tools software now loads faster than ever before.”</p></blockquote>
-<figcaption>A Mac user, October 2026. <a href="${APPLE_THREAD}?answerId=262184279022#262184279022">Read the reply</a></figcaption>
+<blockquote cite="${APPLE_REPLY_USER}"><p>“The software is amazing, thank you for providing it. The HMRC suggestion worked but was a bit clunky. The PAYE Tools software now loads faster than ever before.”</p></blockquote>
+<figcaption>A Mac user, October 2026. <a href="${APPLE_REPLY_USER}">Read the archived reply</a></figcaption>
 </figure>
 <figure class="quote">
-<blockquote cite="${APPLE_THREAD}?answerId=262184218022#262184218022"><p>“This is perfect! Why doesn’t HMRC tell us about this working app?”</p></blockquote>
-<figcaption>The person who started the thread, October 2026. <a href="${APPLE_THREAD}?answerId=262184218022#262184218022">Read the reply</a></figcaption>
+<blockquote cite="${APPLE_REPLY_STARTER}"><p>“This is perfect! Why doesn’t HMRC tell us about this working app?”</p></blockquote>
+<figcaption>The person who started the thread, October 2026. <a href="${APPLE_REPLY_STARTER}">Read the archived reply</a></figcaption>
 </figure>
 </div>
 </div>
@@ -779,7 +784,7 @@ ${llmsBeta}
 - [Get Basic PAYE Tools from GOV.UK](${HMRC_BPT})
 - [Release notes](${SITE}/releases/)
 ${GUIDE_LINKS.map(([href, label]) => `- [${label}](${SITE}${href})`).join("\n")}
-- [Apple Support Communities thread on Basic PAYE Tools not opening](${APPLE_THREAD})
+- [Archived Apple Support Community thread on Basic PAYE Tools not opening](${APPLE_THREAD})
 - [Angus Forrest: Run Basic PAYE Tools on MacOS, the analysis the Linux version builds on](${ANGUS_POST})
 - [Full text, with every common question answered](${SITE}/llms-full.txt)
 `;
