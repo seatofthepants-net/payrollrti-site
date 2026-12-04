@@ -1,0 +1,10 @@
+# Cloudflare Pages settings for the "payrollrti" project. Once this file is deployed it is the
+# source of truth: these settings show in the dashboard but can't be edited there.
+name = "payrollrti"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-27"
+
+# Where functions/_middleware.js keeps its referrer counts. The dataset is created on first write.
+[[analytics_engine_datasets]]
+binding = "REFERRERS"
+dataset = "payrollrti_referrers"

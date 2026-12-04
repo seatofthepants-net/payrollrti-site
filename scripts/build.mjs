@@ -524,6 +524,28 @@ function chart() {
 }
 const byVersion = Object.entries(stats.byVersion || {});
 const last7 = daily.slice(-7).reduce((a, d) => a + d.n, 0);
+// Where visitors came from. data/referrers.csv is written by the data Action from the counts
+// functions/_middleware.js keeps: the referring site's name and the landing page, nothing else.
+const refFile = join(DATA, "referrers.csv");
+const refRows = existsSync(refFile)
+  ? readFileSync(refFile, "utf8").trim().split("\n").slice(1).filter(Boolean).map((l) => { const [date, source, page, n] = l.split(","); return { date, source, page, n: Number(n) || 0 }; })
+  : [];
+const refSince = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+const tally = (rows, key) => {
+  const m = new Map();
+  for (const r of rows) { const t = m.get(r[key]) || { recent: 0, all: 0 }; t.all += r.n; if (r.date >= refSince) t.recent += r.n; m.set(r[key], t); }
+  return [...m.entries()].sort((a, b) => b[1].recent - a[1].recent || b[1].all - a[1].all);
+};
+const refDates = [...new Set(refRows.map((r) => r.date))].sort();
+const refTable = (caption, label, list) => `<div class="table-wrap"><table>
+<caption>${caption}</caption>
+<thead><tr><th scope="col">${label}</th><th scope="col" class="num">Last 30 days</th><th scope="col" class="num">Since ${esc(refDates[0])}</th></tr></thead>
+<tbody>${list.map(([name, t]) => `<tr><td>${esc(name)}</td><td class="num">${fmt(t.recent)}</td><td class="num">${fmt(t.all)}</td></tr>`).join("")}</tbody>
+</table></div>`;
+const referrersHtml = `<h2 class="chart-title stats-h2">Where visitors came from</h2>
+<p class="intro">Visits that started on this site, by the site they came from. We count the name of the referring site and the page landed on, and nothing about the visitor: no cookies, no IP addresses. “Direct or unknown” is a typed address, a bookmark, a link in an app or email, or a browser that doesn’t say. Some automated visits slip through, so read it as a trend.</p>
+${refRows.length ? refTable("Visits by where they came from", "Came from", tally(refRows, "source")) + "\n" + refTable("Visits by the page they landed on", "Landed on", tally(refRows, "page")) : `<p class="muted">Counts appear here a day or two after the first visits are recorded.</p>`}`;
+
 const statsPage = head({ title: "Download numbers | PayrollRTI", description: "PayrollRTI download numbers.", path: "/stats/", noindex: true }) + header("/stats/") + `<main id="main" class="page">
 <div class="wrap narrow">
 <p><a href="/">Back to PayrollRTI</a></p>
@@ -540,6 +562,7 @@ const statsPage = head({ title: "Download numbers | PayrollRTI", description: "P
 <thead><tr><th scope="col">Version</th><th scope="col" class="num">Downloads</th></tr></thead>
 <tbody>${byVersion.length ? byVersion.map(([v, n]) => `<tr><td>${esc(v)}</td><td class="num">${fmt(n)}</td></tr>`).join("") : `<tr><td colspan="2">No data yet.</td></tr>`}</tbody>
 </table></div>
+${referrersHtml}
 </div>
 </main>
 ` + footer;
@@ -818,4 +841,6 @@ write("llms-full.txt", llmsFull);
 write("robots.txt", robots);
 write("sitemap.xml", sitemap);
 write("stats.json", JSON.stringify(stats, null, 2) + "\n");
+// Only pages go through functions/_middleware.js; fonts, images and the other files are served directly.
+write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/*", "/images/*", "/styles.*", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/stats.json"] }, null, 2) + "\n");
 console.log(`Built dist/ — version ${version || "(none yet)"}, downloads ${stats.total || 0}, download link ${downloadUrl}`);

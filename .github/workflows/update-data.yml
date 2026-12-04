@@ -26,6 +26,9 @@ jobs:
       - run: node scripts/update-data.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # For the referrer counts. The token needs Account Analytics: Read as well as Cloudflare Pages: Edit.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - id: commit
         run: |
           if git diff --quiet -- data; then
