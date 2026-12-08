@@ -43,7 +43,7 @@ The "HMRC's workaround" card on the home page is marked `data-nosnippet`, so Goo
 
 1. Reads all releases from the GitHub API and adds up `download_count` for each `.dmg`.
 2. Writes `data/releases.json`, `data/prereleases.json` (for `/beta/`) and `data/stats.json`, and adds today's rows to `data/downloads.csv`. GitHub only gives running totals, so this CSV is the only record of downloads per day. Don't delete it, and don't delete old release files on GitHub (their counts go with them).
-3. Commits if anything changed, then deploys.
+3. Commits if anything changed, then deploys. `main` only takes changes by pull request, so this commit is pushed with a deploy key (the `DATA_DEPLOY_KEY` secret); deploy keys are the one exception in that ruleset.
 
 The counts include repeat and automated downloads, so treat them as a trend. The app itself never reports anything back.
 
@@ -67,6 +67,8 @@ Cloudflare doesn't apply `_headers` to responses a Function generates itself. Th
 - `CLOUDFLARE_ACCOUNT_ID`
 
 The workflows pin each action to a commit SHA, and the repo refuses to run one that isn't pinned. Dependabot (`.github/dependabot.yml`) opens a pull request when an action has a new version.
+
+Two rulesets guard `main`: one blocks force-pushes and deletion for everyone, the other requires a pull request for everything except the data job's deploy key.
 
 ## Domains
 
