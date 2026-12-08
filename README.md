@@ -72,6 +72,9 @@ The workflows pin each action to a commit SHA, and the repo refuses to run one t
 
 - `payrollrti.uk` is the custom domain on the Pages project (Cloudflare DNS).
 - `www.payrollrti.uk` redirects to `payrollrti.uk` with a Single Redirect rule in the `payrollrti.uk` zone. A proxied `AAAA 100::` record for `www` makes it reach Cloudflare.
+- `payrollrti.uk` was submitted to the browsers' HSTS preload list on 8 December 2026, so every subdomain must serve HTTPS, for good. The zone's HSTS setting in Cloudflare (SSL/TLS › Edge Certificates) sends the header, with `preload`, on every response including the `www` redirect; `src/_headers` carries the same value. Keep `preload` in both: a domain whose header loses it is dropped from the list.
+- The zone has DNSSEC on (Cloudflare is the registrar too, so it publishes the DS record itself) and CAA records naming Let's Encrypt and Google Trust Services; Cloudflare adds the other certificate authorities it may use.
+- The domain sends and receives no mail, and says so: SPF `-all`, DMARC `p=reject`, a null MX and an empty wildcard DKIM key.
 
 ## Images
 
