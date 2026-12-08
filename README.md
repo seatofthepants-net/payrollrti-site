@@ -25,11 +25,13 @@ npx serve dist                  # or any static file server
 | `data/faq.json` | FAQ questions and answers. Used for both the visible FAQ and the structured data, so they can't drift apart. |
 | `data/releases.json`, `data/prereleases.json`, `data/stats.json`, `data/downloads.csv` | Written by the data Action. Don't edit by hand. |
 
-Pages: `/`, `/releases/`, three guide pages (`/basic-paye-tools-not-opening-on-mac/`, `/rti-runserver-46729/`, `/rti-software-for-mac/`), `/beta/` (unlisted, not indexed), `/stats/` (unlisted), `/404.html`, plus `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/stats.json`.
+Pages: `/`, `/releases/`, four guide pages (`/basic-paye-tools-not-opening-on-mac/`, `/basic-paye-tools-macos-27-golden-gate/`, `/rti-runserver-46729/`, `/rti-software-for-mac/`), `/beta/` (unlisted, not indexed), `/stats/` (unlisted), `/404.html`, plus `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/stats.json`.
 
 ## Guide pages
 
-Each guide answers one thing people search for, and says plainly when PayrollRTI is not the fix. They live in the "guides" section of `scripts/build.mjs`; `GUIDE_LINKS` at the top of that file puts them on the home page, in the footer, in `llms.txt` and in the sitemap. To add one, add a `guide({...})` call, a `write(...)` line and a `GUIDE_LINKS` entry.
+Each guide answers one thing people search for, and says plainly when PayrollRTI is not the fix. They live in the "guides" section of `scripts/build.mjs`; `GUIDE_LINKS` at the top of that file puts them on the home page, in the footer, in `llms.txt` and in the sitemap. To add one, add a `guide({...})` call, a `write(...)` line and a `GUIDE_LINKS` entry. Each entry carries two dates, last changed and first published: they show on the page ("Updated ..."), in its structured data and in the sitemap, so change the first by hand whenever you change what a guide says.
+
+The "HMRC's workaround" card on the home page is marked `data-nosnippet`, so Google doesn't use HMRC's Terminal steps as the description of our result.
 
 ## The beta page
 
@@ -51,7 +53,7 @@ To have new releases show up immediately, the app repo needs `extras/payrollrti-
 
 Cloudflare's free analytics don't say where visitors come from, so `functions/_middleware.js` counts it. It runs on Cloudflare in front of each page (not in the visitor's browser) and, for a page view that starts a visit, writes one row to Workers Analytics Engine: the name of the referring site (`Google`, `discussions.apple.com`, or `Direct or unknown`) and the page landed on. It keeps no IP address, user agent, cookie or full referring address, and skips obvious bots, prefetches and moves between our own pages. The page is served unchanged.
 
-The daily data Action reads the last 8 finished days back out with the Analytics Engine SQL API and writes them to `data/referrers.csv`; `/stats/` shows the totals. For that, the `CLOUDFLARE_API_TOKEN` secret needs **Account Analytics: Read** as well as Cloudflare Pages: Edit. Without it the Action still runs and just reports that referrers weren't updated.
+The daily data Action reads the last 8 finished days back out with the Analytics Engine SQL API and writes them to `data/referrers.csv`; `/stats/` shows the totals. For that it uses the `CLOUDFLARE_ANALYTICS_TOKEN` secret, a token with **Account Analytics: Read** and nothing else (if that secret isn't set it falls back to `CLOUDFLARE_API_TOKEN`). Without it the Action still runs and just reports that referrers weren't updated.
 
 Cloudflare doesn't apply `_headers` to responses a Function generates itself. This middleware only passes the static file's response through, so the security headers should still be there, but check after any change to it: `curl -sI https://payrollrti.uk/ | grep -i content-security-policy`.
 
