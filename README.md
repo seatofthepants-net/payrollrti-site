@@ -25,7 +25,7 @@ npx serve dist                  # or any static file server
 | `data/faq.json` | FAQ questions and answers. Used for both the visible FAQ and the structured data, so they can't drift apart. |
 | `data/releases.json`, `data/prereleases.json`, `data/stats.json`, `data/downloads.csv` | Written by the data Action. Don't edit by hand. |
 
-Pages: `/`, `/releases/`, four guide pages (`/basic-paye-tools-not-opening-on-mac/`, `/basic-paye-tools-macos-27-golden-gate/`, `/rti-runserver-46729/`, `/rti-software-for-mac/`), `/beta/` (unlisted, not indexed), `/stats/` (unlisted), `/404.html`, plus `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/stats.json`.
+Pages: `/`, `/releases/`, four guide pages (`/basic-paye-tools-not-opening-on-mac/`, `/basic-paye-tools-macos-27-golden-gate/`, `/rti-runserver-46729/`, `/rti-software-for-mac/`), `/beta/` (unlisted, not indexed), `/stats/` (unlisted), `/404.html`, plus `/llms.txt`, `/llms-full.txt`, `/robots.txt`, `/sitemap.xml`, `/stats.json`, `/.well-known/security.txt`.
 
 ## Guide pages
 
@@ -53,7 +53,9 @@ To have new releases show up immediately, the app repo needs `extras/payrollrti-
 
 Cloudflare's free analytics don't say where visitors come from, so `functions/_middleware.js` counts it. It runs on Cloudflare in front of each page (not in the visitor's browser) and, for a page view that starts a visit, writes one row to Workers Analytics Engine: the name of the referring site (`Google`, `discussions.apple.com`, or, when there is no referring address, `Direct or from an app` or `Another site that hides its address`) and the page landed on. It keeps no IP address, user agent, cookie or full referring address, and skips prefetches and moves between our own pages. To keep bots out it only counts requests that carry the `Sec-Fetch-Dest: document` and `Sec-Fetch-Mode: navigate` headers every current browser sends when a person opens a page; a bot driving a real browser still gets through. Rows before 8 December 2026 use the older single label `Direct or unknown` and include more bots. The page is served unchanged.
 
-The daily data Action reads the last 8 finished days back out with the Analytics Engine SQL API and writes them to `data/referrers.csv`; `/stats/` shows the totals. For that it uses the `CLOUDFLARE_ANALYTICS_TOKEN` secret, a token with **Account Analytics: Read** and nothing else (if that secret isn't set it falls back to `CLOUDFLARE_API_TOKEN`). Without it the Action still runs and just reports that referrers weren't updated.
+The daily data Action reads the last 8 finished days back out with the Analytics Engine SQL API and writes them to `data/referrers.csv`; `/stats/` shows the totals. For that it uses the `CLOUDFLARE_ANALYTICS_TOKEN` secret, a token with **Account Analytics: Read** and nothing else. Without it the Action still runs and just reports that referrers weren't updated.
+
+Anyone can send a made-up referring address, and this repo is public. So a site is only named in the file once it has sent three visits within the days read back, and at most 20 sites are named per day. The rest are counted together as `Other sites`, which keeps one-off and private names (an intranet's, say) out.
 
 Cloudflare doesn't apply `_headers` to responses a Function generates itself. This middleware only passes the static file's response through, so the security headers should still be there, but check after any change to it: `curl -sI https://payrollrti.uk/ | grep -i content-security-policy`.
 
@@ -63,6 +65,8 @@ Cloudflare doesn't apply `_headers` to responses a Function generates itself. Th
 
 - `CLOUDFLARE_API_TOKEN`: Account › Cloudflare Pages › Edit
 - `CLOUDFLARE_ACCOUNT_ID`
+
+The workflows pin each action to a commit SHA, and the repo refuses to run one that isn't pinned. Dependabot (`.github/dependabot.yml`) opens a pull request when an action has a new version.
 
 ## Domains
 

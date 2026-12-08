@@ -545,7 +545,7 @@ const refTable = (caption, label, list) => `<div class="table-wrap"><table>
 <tbody>${list.map(([name, t]) => `<tr><td>${esc(name)}</td><td class="num">${fmt(t.recent)}</td><td class="num">${fmt(t.all)}</td></tr>`).join("")}</tbody>
 </table></div>`;
 const referrersHtml = `<h2 class="chart-title stats-h2">Where visitors came from</h2>
-<p class="intro">Visits that started on this site, by the site they came from. We count the name of the referring site and the page landed on, and nothing about the visitor: no cookies, no IP addresses. “Direct or from an app” is a typed address, a bookmark, or a link opened from an email or messaging app. “Another site that hides its address” is a link on a website that doesn’t say where it is. Until 8 December 2026 both were counted together as “Direct or unknown”, along with more automated visits than now. A few automated visits still slip through, so read it as a trend.</p>
+<p class="intro">Visits that started on this site, by the site they came from. We count the name of the referring site and the page landed on, and nothing about the visitor: no cookies, no IP addresses. “Direct or from an app” is a typed address, a bookmark, or a link opened from an email or messaging app. “Another site that hides its address” is a link on a website that doesn’t say where it is. Until 8 December 2026 both were counted together as “Direct or unknown”, along with more automated visits than now. “Other sites” are sites that each sent only a visit or two, counted together. A few automated visits still slip through, so read it as a trend.</p>
 ${refRows.length ? refTable("Visits by where they came from", "Came from", tally(refRows, "source")) + "\n" + refTable("Visits by the page they landed on", "Landed on", tally(refRows, "page")) : `<p class="muted">Counts appear here a day or two after the first visits are recorded.</p>`}`;
 
 const statsPage = head({ title: "Download numbers | PayrollRTI", description: "PayrollRTI download numbers.", path: "/stats/", noindex: true }) + header("/stats/") + `<main id="main" class="page">
@@ -878,6 +878,8 @@ const llmsFull = `${llms}
 ${faqMarkdown(faq, `${SITE}/`)}
 `;
 const robots = `User-agent: *\nAllow: /\nDisallow: /stats/\n\nSitemap: ${SITE}/sitemap.xml\n`;
+// RFC 9116. Expires moves forward with every build, so it only lapses if the site stops being built.
+const securityTxt = `Contact: ${REPO}/security/advisories/new\nExpires: ${new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10)}T00:00:00Z\nPreferred-Languages: en\nCanonical: ${SITE}/.well-known/security.txt\n`;
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>${SITE}/</loc><lastmod>${homeChanged}</lastmod></url>
@@ -902,6 +904,7 @@ write("llms-full.txt", llmsFull);
 write("robots.txt", robots);
 write("sitemap.xml", sitemap);
 write("stats.json", JSON.stringify(stats, null, 2) + "\n");
+write(".well-known/security.txt", securityTxt);
 // Only pages go through functions/_middleware.js; fonts, images and the other files are served directly.
-write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/*", "/images/*", "/styles.*", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/stats.json"] }, null, 2) + "\n");
+write("_routes.json", JSON.stringify({ version: 1, include: ["/*"], exclude: ["/fonts/*", "/images/*", "/styles.*", "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/stats.json", "/.well-known/*"] }, null, 2) + "\n");
 console.log(`Built dist/ — version ${version || "(none yet)"}, downloads ${stats.total || 0}, download link ${downloadUrl}`);
