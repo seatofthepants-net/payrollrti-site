@@ -13,11 +13,15 @@ jobs:
   update:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # main only takes changes by pull request; deploy keys are the one exception in that
+          # ruleset, so the data commit below is pushed with this key.
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -40,9 +44,10 @@ jobs:
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-  # Pushes made with GITHUB_TOKEN don't trigger other workflows, so deploy from here.
+  # A push made with the deploy key starts the deploy workflow like any other push to main. A run
+  # started by hand or by the app repo deploys even when the data didn't change, so do that here.
   deploy:
     needs: update
-    if: needs.update.outputs.changed == 'true' || github.event_name != 'schedule'
+    if: needs.update.outputs.changed != 'true' && github.event_name != 'schedule'
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
