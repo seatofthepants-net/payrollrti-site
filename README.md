@@ -39,7 +39,7 @@ The "HMRC's workaround" card on the home page is marked `data-nosnippet`, so Goo
 
 ## Releases and download numbers
 
-`.github/workflows/update-data.yml` runs daily at 03:17 UTC, on demand, and whenever the app repo publishes a release (via `repository_dispatch` type `payrollrti-release`). It:
+`.github/workflows/update-data.yml` runs daily at 03:17 UTC, on demand, and whenever the app repo publishes a release (the app repo starts it, as a `workflow_dispatch`). It:
 
 1. Reads all releases from the GitHub API and adds up `download_count` for each `.dmg`.
 2. Writes `data/releases.json`, `data/prereleases.json` (for `/beta/`) and `data/stats.json`, and adds today's rows to `data/downloads.csv`. GitHub only gives running totals, so this CSV is the only record of downloads per day. Don't delete it, and don't delete old release files on GitHub (their counts go with them).
@@ -47,7 +47,7 @@ The "HMRC's workaround" card on the home page is marked `data-nosnippet`, so Goo
 
 The counts include repeat and automated downloads, so treat them as a trend. The app itself never reports anything back.
 
-To have new releases show up immediately, the app repo needs `extras/payrollrti-notify-site.yml` copied into its `.github/workflows/` and a `SITE_DISPATCH_TOKEN` secret (a fine-grained token with Contents read/write on this repo only). Without it, new releases appear at the next daily run.
+To have new releases show up immediately, the app repo needs `extras/payrollrti-notify-site.yml` copied into its `.github/workflows/` and a `SITE_DISPATCH_TOKEN` secret (a fine-grained token with Actions read/write on this repo only, which can start workflows here but can't change files). Without it, new releases appear at the next daily run.
 
 ## Referrer counts
 
